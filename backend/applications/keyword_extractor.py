@@ -88,7 +88,120 @@ SKILL_CATEGORIES = {
     ],
 }
 
+SKILL_LEARNING_GUIDANCE = {
+    "Python": {
+        "priority": "High",
+        "focus": "Practice Python fundamentals, functions, OOP, and problem-solving.",
+    },
+    "JavaScript": {
+        "priority": "High",
+        "focus": "Learn ES6+, asynchronous programming, DOM manipulation, and APIs.",
+    },
+    "TypeScript": {
+        "priority": "Medium",
+        "focus": "Practice types, interfaces, generics, and TypeScript with React.",
+    },
+    "React": {
+        "priority": "High",
+        "focus": "Build components and practice hooks, state management, and API integration.",
+    },
+    "Next.js": {
+        "priority": "High",
+        "focus": "Practice routing, server components, data fetching, and API integration.",
+    },
+    "Django": {
+        "priority": "High",
+        "focus": "Build projects using models, views, authentication, and Django REST Framework.",
+    },
+    "Node.js": {
+        "priority": "Medium",
+        "focus": "Build backend APIs and practice asynchronous programming and Express.js.",
+    },
+    "PostgreSQL": {
+        "priority": "High",
+        "focus": "Practice SQL queries, joins, relationships, indexing, and database design.",
+    },
+    "MySQL": {
+        "priority": "Medium",
+        "focus": "Practice SQL queries, joins, constraints, and relational database design.",
+    },
+    "Git": {
+        "priority": "High",
+        "focus": "Practice commits, branches, merging, pull requests, and conflict resolution.",
+    },
+    "GitHub": {
+        "priority": "Medium",
+        "focus": "Practice repository management, pull requests, issues, and collaboration.",
+    },
+    "Docker": {
+        "priority": "Medium",
+        "focus": "Learn containers, Dockerfiles, images, volumes, and Docker Compose.",
+    },
+    "SQL": {
+        "priority": "High",
+        "focus": "Practice SELECT queries, joins, aggregations, subqueries, and data filtering.",
+    },
+    "Machine Learning": {
+        "priority": "High",
+        "focus": "Study supervised learning, model evaluation, and practical ML projects.",
+    },
+    "REST API": {
+        "priority": "Medium",
+        "focus": "Practice HTTP methods, status codes, authentication, and API development.",
+    },
+}
+CATEGORY_LEARNING_GUIDANCE = {
+    "programming_languages": {
+        "priority": "High",
+        "focus": "Strengthen core syntax, data types, control flow, functions, OOP, and problem-solving through small projects.",
+    },
+    "frameworks_and_libraries": {
+        "priority": "High",
+        "focus": "Build a small practical application and practice core features, reusable components, integrations, and testing.",
+    },
+    "databases": {
+        "priority": "Medium",
+        "focus": "Practice schema design, CRUD operations, relationships, joins, indexing, and query optimization.",
+    },
+    "tools_and_platforms": {
+        "priority": "Medium",
+        "focus": "Use the tool in a practical workflow and practice its core commands, configuration, and collaboration features.",
+    },
+    "concepts": {
+        "priority": "Medium",
+        "focus": "Study the core principles, then apply them in a small example or project.",
+    },
+}
 
+
+def get_skill_recommendations(missing_skills):
+    skill_categories = {
+        skill.lower(): category
+        for category, skills in SKILL_CATEGORIES.items()
+        for skill in skills
+    }
+
+    recommendations = []
+
+    for skill in missing_skills:
+        category = skill_categories.get(skill.lower())
+
+        if not category:
+            continue
+
+        guidance = SKILL_LEARNING_GUIDANCE.get(
+            skill,
+            CATEGORY_LEARNING_GUIDANCE[category],
+        )
+
+        recommendations.append({
+            "skill": skill,
+            "category": category,
+            "priority": guidance["priority"],
+            "learning_focus": guidance["focus"],
+        })
+
+    return recommendations
 def extract_keywords(text):
     """
     Extract known technical keywords from a job description.

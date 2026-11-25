@@ -7,7 +7,10 @@ from .serializers import JobApplicationSerializer
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .keyword_extractor import extract_keywords
+from .keyword_extractor import (
+    extract_keywords,
+    get_skill_recommendations,
+)
 
 
 class JobApplicationListCreateView(generics.ListCreateAPIView):
@@ -107,6 +110,7 @@ class SkillMatchingView(APIView):
                 "required_skills": required,
                 "matched_skills": matched,
                 "missing_skills": missing,
+                "recommendations": get_skill_recommendations(missing),
                 "total_required": total_required,
                 "total_matched": len(matched),
                 "total_missing": len(missing),

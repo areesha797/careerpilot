@@ -21,6 +21,7 @@ type ExtractionResult = {
   total_keywords: number;
 };
 
+
 type SkillMatchResult = {
   required_skills: string[];
   matched_skills: string[];
@@ -29,7 +30,14 @@ type SkillMatchResult = {
   total_matched: number;
   total_missing: number;
   match_percentage: number;
+  recommendations: {
+    skill: string;
+    category: string;
+    priority: "High" | "Medium" | "Low";
+    learning_focus: string;
+  }[];
 };
+
 
 export default function KeywordExtractor() {
   const [description, setDescription] = useState("");
@@ -444,6 +452,91 @@ export default function KeywordExtractor() {
                 )}
               </Stack>
             </Paper>
+
+          <Paper
+            elevation={0}
+            sx={{
+              p: 3,
+              background: "#121b30",
+              border: "1px solid rgba(113, 137, 223, 0.25)",
+              borderRadius: 3,
+            }}
+          >
+            <Typography
+              sx={{ color: "#edf2ff", fontSize: 20, fontWeight: 700 }}
+            >
+              Recommended Learning Plan
+            </Typography>
+
+            <Typography sx={{ color: "#94a3bd", mt: 1, mb: 2 }}>
+              Focus on these areas to improve your match with the job
+              requirements.
+            </Typography>
+
+            {matchResult.recommendations.length > 0 ? (
+              <Stack spacing={2}>
+                {matchResult.recommendations.map((recommendation) => (
+                  <Box
+                    key={recommendation.skill}
+                    sx={{
+                      p: 2,
+                      background: "#0b1222",
+                      border: "1px solid rgba(148, 163, 189, 0.13)",
+                      borderRadius: 2,
+                    }}
+                  >
+                    <Stack
+                      direction={{ xs: "column", sm: "row" }}
+                      sx={{
+                        justifyContent: "space-between",
+                        alignItems: { xs: "flex-start", sm: "center" },
+                        gap: 1,
+                      }}
+                    >
+                      <Typography
+                        sx={{ color: "#edf2ff", fontWeight: 600 }}
+                      >
+                        {recommendation.skill}
+                      </Typography>
+
+                      <Chip
+                        size="small"
+                        label={`${recommendation.priority} Priority`}
+                        sx={{
+                          color:
+                            recommendation.priority === "High"
+                              ? "#fca5a5"
+                              : "#fcd38d",
+                          background:
+                            recommendation.priority === "High"
+                              ? "rgba(248, 113, 113, 0.1)"
+                              : "rgba(251, 191, 36, 0.1)",
+                        }}
+                      />
+                    </Stack>
+
+                    <Typography
+                      sx={{ color: "#8492ad", fontSize: 12, mt: 1 }}
+                    >
+                      {formatCategory(recommendation.category)}
+                    </Typography>
+
+                    <Typography
+                      sx={{ color: "#b9caff", fontSize: 14, mt: 1 }}
+                    >
+                      {recommendation.learning_focus}
+                    </Typography>
+                  </Box>
+                ))}
+              </Stack>
+            ) : (
+              <Alert severity="success">
+                No skill gaps identified. You match all recognized job
+                requirements!
+              </Alert>
+            )}
+          </Paper>
+
           </Stack>
         </Stack>
       )}

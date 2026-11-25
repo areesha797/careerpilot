@@ -3,6 +3,7 @@ from django.contrib.auth import get_user_model
 from rest_framework import status
 from rest_framework.test import APIClient, APITestCase
 from .models import JobApplication
+from .keyword_extractor import get_skill_recommendations
 
 
 User = get_user_model()
@@ -482,6 +483,7 @@ class JobDescriptionKeywordExtractionTests(APITestCase):
 
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
+
 class SkillMatchingTests(APITestCase):
     def setUp(self):
         self.user = User.objects.create_user(
@@ -499,7 +501,10 @@ class SkillMatchingTests(APITestCase):
             },
             format="json",
         )
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
 
     def test_authenticated_user_can_match_skills(self):
         self.client.force_authenticate(user=self.user)
@@ -518,10 +523,26 @@ class SkillMatchingTests(APITestCase):
             ["Python", "Django"],
         )
         self.assertEqual(
-           response.data["missing_skills"],
-           ["PostgreSQL", "Git"],
-       )
+            response.data["missing_skills"],
+            ["PostgreSQL", "Git"],
+        )
         self.assertEqual(response.data["match_percentage"], 50.0)
+
+        self.assertEqual(
+            len(response.data["recommendations"]),
+            2,
+        )
+        self.assertEqual(
+            response.data["recommendations"][0]["skill"],
+            "PostgreSQL",
+        )
+        self.assertEqual(
+            response.data["recommendations"][1]["skill"],
+            "Git",
+        )
+        self.assertTrue(
+            response.data["recommendations"][0]["learning_focus"]
+        )
 
     def test_empty_skills_returns_bad_request(self):
         self.client.force_authenticate(user=self.user)
@@ -533,7 +554,10 @@ class SkillMatchingTests(APITestCase):
             },
             format="json",
         )
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
 
     def test_empty_description_returns_bad_request(self):
         self.client.force_authenticate(user=self.user)
@@ -545,7 +569,10 @@ class SkillMatchingTests(APITestCase):
             },
             format="json",
         )
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(
+            response.status_code,
+            status.HTTP_400_BAD_REQUEST,
+        )
 
     def test_no_recognized_required_skills_returns_zero_percentage(self):
         self.client.force_authenticate(user=self.user)
@@ -559,3 +586,66 @@ class SkillMatchingTests(APITestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["match_percentage"], 0.0)
+        self.assertEqual(response.data["recommendations"], [])
+
+
+class SkillRecommendationTests(APITestCase):
+
+    def test_generates_recommendations_for_missing_skills(self):
+        recommendations = get_skill_recommendations(
+            ["PostgreSQL", "Git"]
+        )
+
+        self.assertEqual(len(recommendations), 2)
+
+        self.assertEqual(
+            recommendations[0]["skill"],
+            "PostgreSQL",
+        )
+        self.assertEqual(
+            recommendations[0]["category"],
+            "databases",
+        )
+        self.assertEqual(
+            recommendations[0]["priority"],
+            "High",
+        )
+
+        self.assertEqual(
+            recommendations[1]["skill"],
+            "Git",
+        )
+        self.assertEqual(
+            recommendations[1]["category"],
+            "tools_and_platforms",
+        )
+        self.assertEqual(
+            recommendations[1]["priority"],
+            "High",
+        )
+
+    def test_uses_category_guidance_for_other_known_skills(self):
+        recommendations = get_skill_recommendations(
+            ["MongoDB"]
+        )
+
+        self.assertEqual(len(recommendations), 1)
+        self.assertEqual(
+            recommendations[0]["priority"],
+            "Medium",
+        )
+        self.assertTrue(
+            recommendations[0]["learning_focus"]
+        )
+
+    def test_returns_empty_list_when_no_skills_are_missing(self):
+        recommendations = get_skill_recommendations([])
+
+        self.assertEqual(recommendations, [])
+
+    def test_ignores_unknown_skills(self):
+        recommendations = get_skill_recommendations(
+            ["UnknownSkill"]
+        )
+
+        self.assertEqual(recommendations, [])
