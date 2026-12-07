@@ -12,6 +12,7 @@ import {
   Divider,
   IconButton,
   InputAdornment,
+  MenuItem,
   Paper,
   Stack,
   TextField,
@@ -115,6 +116,8 @@ export default function Home() {
   const [search, setSearch] = useState("");
   const [activeNav, setActiveNav] = useState("Dashboard");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [locationFilter, setLocationFilter] = useState("All");
+  const [sortBy, setSortBy] = useState("newest");
 
   const [applications, setApplications] = useState<JobApplication[]>([]);
   const [loading, setLoading] = useState(true);
@@ -305,8 +308,18 @@ export default function Home() {
     }
   }
 
+  const availableLocations = useMemo(() => {
+    return Array.from(
+      new Set(
+        applications
+          .map((application) => application.location.trim())
+          .filter(Boolean),
+      ),
+    ).sort((a, b) => a.localeCompare(b));
+  }, [applications]);
+
   const filteredApplications = useMemo(() => {
-    return applications.filter((application) => {
+    const filtered = applications.filter((application) => {
       const matchesSearch = [
         application.company_name,
         application.job_title,
@@ -314,14 +327,38 @@ export default function Home() {
       ]
         .join(" ")
         .toLowerCase()
-        .includes(search.toLowerCase());
+        .includes(search.trim().toLowerCase());
 
       const matchesStatus =
         statusFilter === "All" || application.status === statusFilter;
 
-      return matchesSearch && matchesStatus;
+      const matchesLocation =
+        locationFilter === "All" || application.location === locationFilter;
+
+      return matchesSearch && matchesStatus && matchesLocation;
     });
-  }, [applications, search, statusFilter]);
+
+    return filtered.sort((a, b) => {
+      switch (sortBy) {
+        case "oldest":
+          return (
+            new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+          );
+
+        case "company":
+          return a.company_name.localeCompare(b.company_name);
+
+        case "job_title":
+          return a.job_title.localeCompare(b.job_title);
+
+        case "newest":
+        default:
+          return (
+            new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+          );
+      }
+    });
+  }, [applications, search, statusFilter, locationFilter, sortBy]);
 
   const statistics = [
     {
@@ -512,250 +549,297 @@ export default function Home() {
 
         <Box className="page-content">
           {activeNav === "Skill Insights" ? (
-  <KeywordExtractor />
-) : (
-  <>
-          <Box className="welcome-row">
-            <Box>
-              <Typography className="eyebrow">YOUR CAREER, IN FOCUS</Typography>
-              <Typography component="h1" className="page-title">
-                Good things take <span>progress.</span>
-              </Typography>
-              <Typography className="page-subtitle">
-                One organized step closer to your next opportunity.
-              </Typography>
-            </Box>
-
-            <Button
-              variant="contained"
-              startIcon={<AddRounded />}
-              className="primary-button"
-              onClick={handleOpenCreate}
-            >
-              Add application
-            </Button>
-          </Box>
-
-          {error && (
-            <Box className="demo-notice" role="alert">
-              <Typography>{error}</Typography>
-              <Button
-                onClick={() => {
-                  setLoading(true);
-                  void loadApplications();
-                }}
-              >
-                Retry
-              </Button>
-            </Box>
-          )}
-
-          {deleteError && (
-            <Box className="demo-notice" role="alert">
-              <Typography>{deleteError}</Typography>
-              <Button onClick={() => setDeleteError(null)}>Dismiss</Button>
-            </Box>
-          )}
-
-          <Box className="stats-grid">
-            {statistics.map((stat) => (
-              <StatCard
-                key={stat.label}
-                label={stat.label}
-                value={loading ? "—" : String(stat.value)}
-                note={loading ? "Loading..." : stat.note}
-                icon={stat.icon}
-                accent={stat.accent}
-              />
-            ))}
-          </Box>
-
-          <AnalyticsCharts
-  applications={applications}
-  loading={loading}
-/>
-
-          <Paper elevation={0} className="applications-panel">
-            <Box className="panel-header">
-              <Box>
-                <Typography component="h2" className="section-title">
-                  Recent applications
-                </Typography>
-                <Typography className="section-subtitle">
-                  Keep track of the opportunities on your radar.
-                </Typography>
-              </Box>
-
-              <Button
-                className="filter-button"
-                startIcon={<FilterListRounded />}
-                onClick={() =>
-                  setStatusFilter((current) =>
-                    current === "All" ? "applied" : "All",
-                  )
-                }
-              >
-                {statusFilter === "All" ? "Filter" : "Applied only"}
-              </Button>
-            </Box>
-
-            <Box className="table-scroll">
-              <Box className="application-table">
-                <Box className="table-row table-heading">
-                  <Typography>COMPANY / ROLE</Typography>
-                  <Typography>STATUS</Typography>
-                  <Typography>DATE ADDED</Typography>
-                  <Box />
+            <KeywordExtractor />
+          ) : (
+            <>
+              <Box className="welcome-row">
+                <Box>
+                  <Typography className="eyebrow">
+                    YOUR CAREER, IN FOCUS
+                  </Typography>
+                  <Typography component="h1" className="page-title">
+                    Good things take <span>progress.</span>
+                  </Typography>
+                  <Typography className="page-subtitle">
+                    One organized step closer to your next opportunity.
+                  </Typography>
                 </Box>
 
-                {loading && (
-                  <Box className="empty-state">
-                    <CircularProgress size={26} />
-                    <Typography sx={{ mt: 1 }}>
-                      Loading your applications...
+                <Button
+                  variant="contained"
+                  startIcon={<AddRounded />}
+                  className="primary-button"
+                  onClick={handleOpenCreate}
+                >
+                  Add application
+                </Button>
+              </Box>
+
+              {error && (
+                <Box className="demo-notice" role="alert">
+                  <Typography>{error}</Typography>
+                  <Button
+                    onClick={() => {
+                      setLoading(true);
+                      void loadApplications();
+                    }}
+                  >
+                    Retry
+                  </Button>
+                </Box>
+              )}
+
+              {deleteError && (
+                <Box className="demo-notice" role="alert">
+                  <Typography>{deleteError}</Typography>
+                  <Button onClick={() => setDeleteError(null)}>Dismiss</Button>
+                </Box>
+              )}
+
+              <Box className="stats-grid">
+                {statistics.map((stat) => (
+                  <StatCard
+                    key={stat.label}
+                    label={stat.label}
+                    value={loading ? "—" : String(stat.value)}
+                    note={loading ? "Loading..." : stat.note}
+                    icon={stat.icon}
+                    accent={stat.accent}
+                  />
+                ))}
+              </Box>
+
+              <AnalyticsCharts applications={applications} loading={loading} />
+
+              <Paper elevation={0} className="applications-panel">
+                <Box className="panel-header">
+                  <Box>
+                    <Typography component="h2" className="section-title">
+                      Recent applications
+                    </Typography>
+                    <Typography className="section-subtitle">
+                      Keep track of the opportunities on your radar.
                     </Typography>
                   </Box>
-                )}
 
-                {!loading &&
-                  !error &&
-                  filteredApplications.map((application, index) => {
-                    const status = statusStyles[application.status];
-                    const initials = application.company_name
-                      .split(" ")
-                      .filter(Boolean)
-                      .slice(0, 2)
-                      .map((word) => word[0].toUpperCase())
-                      .join("");
+                  <Stack
+                    direction={{ xs: "column", sm: "row" }}
+                    spacing={1.5}
+                    sx={{ width: { xs: "100%", sm: "auto" } }}
+                  >
+                    <TextField
+                      select
+                      size="small"
+                      label="Status"
+                      value={statusFilter}
+                      onChange={(event) => setStatusFilter(event.target.value)}
+                      sx={{ minWidth: 145 }}
+                    >
+                      <MenuItem value="All">All statuses</MenuItem>
+                      <MenuItem value="wishlist">Wishlist</MenuItem>
+                      <MenuItem value="applied">Applied</MenuItem>
+                      <MenuItem value="assessment">Assessment</MenuItem>
+                      <MenuItem value="interview">Interview</MenuItem>
+                      <MenuItem value="offer">Offer</MenuItem>
+                      <MenuItem value="rejected">Rejected</MenuItem>
+                    </TextField>
 
-                    return (
-                      <Box className="table-row" key={application.id}>
-                        <Box
-                          className="company-cell"
-                          onClick={() => handleOpenDetails(application)}
-                          sx={{ cursor: "pointer" }}
-                        >
-                          <Box
-                            className="company-logo"
-                            sx={{
-                              backgroundColor:
-                                companyColors[index % companyColors.length],
-                            }}
-                          >
-                            {initials}
-                          </Box>
-                          <Box>
-                            <Typography className="company-name">
-                              {application.company_name}
-                            </Typography>
-                            <Typography className="company-role">
-                              {application.job_title}
-                              {application.location
-                                ? ` · ${application.location}`
-                                : ""}
-                            </Typography>
-                          </Box>
-                        </Box>
+                    <TextField
+                      select
+                      size="small"
+                      label="Location"
+                      value={locationFilter}
+                      onChange={(event) =>
+                        setLocationFilter(event.target.value)
+                      }
+                      sx={{ minWidth: 145 }}
+                    >
+                      <MenuItem value="All">All locations</MenuItem>
+                      {availableLocations.map((location) => (
+                        <MenuItem key={location} value={location}>
+                          {location}
+                        </MenuItem>
+                      ))}
+                    </TextField>
 
-                        <Box>
-                          <Chip
-                            size="small"
-                            label={status.label}
-                            className="status-chip"
-                            sx={{
-                              color: status.color,
-                              backgroundColor: status.background,
-                            }}
-                          />
-                        </Box>
+                    <TextField
+                      select
+                      size="small"
+                      label="Sort by"
+                      value={sortBy}
+                      onChange={(event) => setSortBy(event.target.value)}
+                      sx={{ minWidth: 145 }}
+                    >
+                      <MenuItem value="newest">Newest first</MenuItem>
+                      <MenuItem value="oldest">Oldest first</MenuItem>
+                      <MenuItem value="company">Company name</MenuItem>
+                      <MenuItem value="job_title">Job title</MenuItem>
+                    </TextField>
+                  </Stack>
+                </Box>
 
-                        <Typography className="date-cell">
-                          {formatDate(
-                            application.applied_date || application.created_at,
-                          )}
+                <Box className="table-scroll">
+                  <Box className="application-table">
+                    <Box className="table-row table-heading">
+                      <Typography>COMPANY / ROLE</Typography>
+                      <Typography>STATUS</Typography>
+                      <Typography>DATE ADDED</Typography>
+                      <Box />
+                    </Box>
+
+                    {loading && (
+                      <Box className="empty-state">
+                        <CircularProgress size={26} />
+                        <Typography sx={{ mt: 1 }}>
+                          Loading your applications...
                         </Typography>
-
-                        <Stack direction="row" spacing={0.5}>
-                          <IconButton
-                            className="row-action"
-                            aria-label={`Edit ${application.company_name}`}
-                            onClick={() => handleOpenEdit(application)}
-                          >
-                            <ChevronRightRounded />
-                          </IconButton>
-
-                          <IconButton
-                            color="error"
-                            aria-label={`Delete ${application.company_name}`}
-                            onClick={() => handleOpenDelete(application)}
-                          >
-                            <DeleteOutlineRounded />
-                          </IconButton>
-                        </Stack>
                       </Box>
-                    );
-                  })}
+                    )}
 
-                {!loading && !error && filteredApplications.length === 0 && (
-                  <Box className="empty-state">
-                    {applications.length === 0
-                      ? "No applications yet. Add your first application to get started."
-                      : "No applications match your search or filter."}
+                    {!loading &&
+                      !error &&
+                      filteredApplications.map((application, index) => {
+                        const status = statusStyles[application.status];
+                        const initials = application.company_name
+                          .split(" ")
+                          .filter(Boolean)
+                          .slice(0, 2)
+                          .map((word) => word[0].toUpperCase())
+                          .join("");
+
+                        return (
+                          <Box className="table-row" key={application.id}>
+                            <Box
+                              className="company-cell"
+                              onClick={() => handleOpenDetails(application)}
+                              sx={{ cursor: "pointer" }}
+                            >
+                              <Box
+                                className="company-logo"
+                                sx={{
+                                  backgroundColor:
+                                    companyColors[index % companyColors.length],
+                                }}
+                              >
+                                {initials}
+                              </Box>
+                              <Box>
+                                <Typography className="company-name">
+                                  {application.company_name}
+                                </Typography>
+                                <Typography className="company-role">
+                                  {application.job_title}
+                                  {application.location
+                                    ? ` · ${application.location}`
+                                    : ""}
+                                </Typography>
+                              </Box>
+                            </Box>
+
+                            <Box>
+                              <Chip
+                                size="small"
+                                label={status.label}
+                                className="status-chip"
+                                sx={{
+                                  color: status.color,
+                                  backgroundColor: status.background,
+                                }}
+                              />
+                            </Box>
+
+                            <Typography className="date-cell">
+                              {formatDate(
+                                application.applied_date ||
+                                  application.created_at,
+                              )}
+                            </Typography>
+
+                            <Stack direction="row" spacing={0.5}>
+                              <IconButton
+                                className="row-action"
+                                aria-label={`Edit ${application.company_name}`}
+                                onClick={() => handleOpenEdit(application)}
+                              >
+                                <ChevronRightRounded />
+                              </IconButton>
+
+                              <IconButton
+                                color="error"
+                                aria-label={`Delete ${application.company_name}`}
+                                onClick={() => handleOpenDelete(application)}
+                              >
+                                <DeleteOutlineRounded />
+                              </IconButton>
+                            </Stack>
+                          </Box>
+                        );
+                      })}
+
+                    {!loading &&
+                      !error &&
+                      filteredApplications.length === 0 && (
+                        <Box className="empty-state">
+                          {applications.length === 0
+                            ? "No applications yet. Add your first application to get started."
+                            : "No applications match your search or filter."}
+                        </Box>
+                      )}
                   </Box>
-                )}
+                </Box>
+
+                <Box className="panel-footer">
+                  <Typography>
+                    {loading
+                      ? "Loading applications..."
+                      : `Showing ${filteredApplications.length} of ${applications.length} applications`}
+                  </Typography>
+
+                  <Button
+                    className="view-all-button"
+                    endIcon={<ChevronRightRounded />}
+                    onClick={() => setActiveNav("My Applications")}
+                  >
+                    View applications
+                  </Button>
+                </Box>
+              </Paper>
+
+              <Box className="bottom-grid">
+                <Paper elevation={0} className="insight-card">
+                  <Box className="insight-icon">
+                    <AutoAwesomeRounded />
+                  </Box>
+                  <Box sx={{ flex: 1 }}>
+                    <Typography className="insight-title">
+                      Your next step, made clearer
+                    </Typography>
+                    <Typography className="insight-description">
+                      CareerPilot will help you compare job requirements with
+                      your skills and identify areas to work on.
+                    </Typography>
+                  </Box>
+                  <ChevronRightRounded className="insight-arrow" />
+                </Paper>
+
+                <Paper elevation={0} className="goal-card">
+                  <Typography className="goal-label">
+                    A LITTLE PROGRESS ADDS UP
+                  </Typography>
+                  <Typography className="goal-title">
+                    Keep showing up.
+                  </Typography>
+                  <Typography className="goal-description">
+                    Every application is a step toward the right opportunity.
+                  </Typography>
+                </Paper>
               </Box>
-            </Box>
 
-            <Box className="panel-footer">
-              <Typography>
-                {loading
-                  ? "Loading applications..."
-                  : `Showing ${filteredApplications.length} of ${applications.length} applications`}
+              <Typography className="page-footer">
+                CareerPilot · Built to make your job search more intentional.
               </Typography>
-
-              <Button
-                className="view-all-button"
-                endIcon={<ChevronRightRounded />}
-                onClick={() => setActiveNav("My Applications")}
-              >
-                View applications
-              </Button>
-            </Box>
-          </Paper>
-
-          <Box className="bottom-grid">
-            <Paper elevation={0} className="insight-card">
-              <Box className="insight-icon">
-                <AutoAwesomeRounded />
-              </Box>
-              <Box sx={{ flex: 1 }}>
-                <Typography className="insight-title">
-                  Your next step, made clearer
-                </Typography>
-                <Typography className="insight-description">
-                  CareerPilot will help you compare job requirements with your
-                  skills and identify areas to work on.
-                </Typography>
-              </Box>
-              <ChevronRightRounded className="insight-arrow" />
-            </Paper>
-
-            <Paper elevation={0} className="goal-card">
-              <Typography className="goal-label">
-                A LITTLE PROGRESS ADDS UP
-              </Typography>
-              <Typography className="goal-title">Keep showing up.</Typography>
-              <Typography className="goal-description">
-                Every application is a step toward the right opportunity.
-              </Typography>
-            </Paper>
-          </Box>
-
-          <Typography className="page-footer">
-            CareerPilot · Built to make your job search more intentional.
-          </Typography>
             </>
-)}
+          )}
         </Box>
       </Box>
 
@@ -812,5 +896,3 @@ function StatCard({
     </Paper>
   );
 }
-
-
