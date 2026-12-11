@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import AnalyticsCharts from "@/components/AnalyticsCharts";
 import KeywordExtractor from "@/components/KeywordExtractor";
 import {
+  Alert,
   Box,
   Button,
   Chip,
@@ -15,6 +16,7 @@ import {
   MenuItem,
   Paper,
   Stack,
+  Snackbar,
   TextField,
   Typography,
 } from "@mui/material";
@@ -136,6 +138,8 @@ export default function Home() {
     useState<JobApplication | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState("");
+  const [successOpen, setSuccessOpen] = useState(false);
 
   const loadApplications = useCallback(async () => {
     try {
@@ -229,6 +233,12 @@ export default function Home() {
       });
     }
 
+    setSuccessMessage(
+      selectedApplication
+        ? "Application updated successfully!"
+        : "Application added successfully!",
+    );
+    setSuccessOpen(true);
     setLoading(true);
     await loadApplications();
   }
@@ -292,6 +302,9 @@ export default function Home() {
       await apiRequest<void>(`/api/applications/${applicationToDelete.id}/`, {
         method: "DELETE",
       });
+
+      setSuccessMessage("Application deleted successfully!");
+      setSuccessOpen(true);
 
       setDeleteDialogOpen(false);
       setApplicationToDelete(null);
@@ -868,6 +881,24 @@ export default function Home() {
         onClose={handleCloseDelete}
         onConfirm={handleConfirmDelete}
       />
+      <Snackbar
+        open={successOpen}
+        autoHideDuration={4000}
+        onClose={(_, reason) => {
+          if (reason === "clickaway") return;
+          setSuccessOpen(false);
+        }}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
+      >
+        <Alert
+          onClose={() => setSuccessOpen(false)}
+          severity="success"
+          variant="filled"
+          sx={{ width: "100%" }}
+        >
+          {successMessage}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 }
